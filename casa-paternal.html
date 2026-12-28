@@ -135,25 +135,7 @@
     <div class="bloco">
       <h2>QUEM CONDUZ</h2>
       <div class="quem">
-        <div style="width:220px;height:220px;flex-shrink:0;border-radius:12px;border:2px solid #C9A227;box-shadow:0 8px 26px rgba(0,0,0,.55);background:linear-gradient(145deg,#C9A227 0%,#8A6D1F 100%);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:72px;color:#0B0710;font-weight:bold" id="fotoAlex">AP</div>
-        <script>
-        // A foto vem do PROPRIO dominio (sem CORS): alexandre-foto.txt tem o base64 puro.
-        // O arquivo esta em WEBP 220x220, quadrado, no mesmo formato da moldura — sem
-        // corte e sem upscale (a foto anterior era 160px exibida em 220: daí o borrão).
-        (function(){
-          fetch('/alexandre-foto.txt').then(function(r){return r.text()}).then(function(t){
-            t=(t||'').trim();
-            if(t.length<1000){return}
-            var img=document.createElement('img');
-            img.src='data:image/webp;base64,'+t;
-            img.alt='Alexandre Paternal';
-            img.width=220; img.height=220;
-            img.style.cssText='width:220px;height:220px;border-radius:12px;object-fit:cover;flex-shrink:0;border:2px solid #C9A227;box-shadow:0 8px 26px rgba(0,0,0,.55)';
-            var el=document.getElementById('fotoAlex');
-            if(el&&el.parentNode){el.parentNode.replaceChild(img,el)}
-          }).catch(function(){});
-        })();
-        </script>
+        <img src="https://escola-paternal-de-formacao-46981.shrd03-1.internal.goskip.dev/api/files/pbc_1745825871/2i4kq8345opur3d/f_site_3zg9xqtx6x.webp" alt="Alexandre Paternal" width="220" height="220" style="width:220px;height:220px;border-radius:12px;object-fit:cover;flex-shrink:0;border:2px solid #C9A227;box-shadow:0 8px 26px rgba(0,0,0,.55)">
         <div>
           <p style="margin-bottom:4px"><b style="font-size:17px">Alexandre Paternal</b></p>
           <p><b>Pastor, Empresário, Perito da Justiça do Trabalho. Teólogo. Master Coach Integral Sistêmico</b></p>
@@ -303,20 +285,13 @@ function irParaPagamento(e){
   var bt=document.getElementById('bt'); bt.disabled=true; bt.textContent='PREPARANDO...';
   var tel=v('whats').replace(/\D/g,''); if(tel.charAt(0)!=='5'){tel='55'+tel;}
   var evId='CP-'+ATUAL.n+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-  // Origem real do lead: UTM da URL (?utm_source=instagram|whatsapp|email|direto)
   var qs=new URLSearchParams(window.location.search);
   var utmSrc=(qs.get('utm_source')||'').toLowerCase();
   var utmMed=(qs.get('utm_medium')||'').toLowerCase();
   var utmCmp=(qs.get('utm_campaign')||'').toLowerCase();
-  // IMPORTANTE: o schema do CRM aceita origem em {Paterseg, Outro, WhatsApp, Instagram}.
-  // 'Facebook' (utm_source do trafego pago) era rejeitado com 400 e o lead era PERDIDO em silencio.
-  // O canal real continua registrado em observacoes ('canal: facebook/...').
   var MAPA={instagram:'Instagram',whatsapp:'WhatsApp',email:'Outro',facebook:'Anúncio',
             fb:'Anúncio',meta:'Anúncio',direto:'Outro','1a1':'Outro',indicacao:'Indicação',
             bio:'Instagram',story:'Instagram'};
-  // Schema real do CRM (conferido 28/10): Instagram, YouTube, LinkedIn, WhatsApp,
-  // Evento AlphaVille, Indicação, Paterseg, Palestra/Feira, Anúncio, Outro.
-  // 'Facebook' NAO existe -> era 400 e o lead sumia em silencio.
   var ORIGENS_VALIDAS={Instagram:1,YouTube:1,LinkedIn:1,WhatsApp:1,'Evento AlphaVille':1,
     'Indicação':1,Paterseg:1,'Palestra/Feira':1,'Anúncio':1,Outro:1};
   function origemSegura(o){ return ORIGENS_VALIDAS[o] ? o : 'Outro'; }
@@ -336,8 +311,6 @@ function irParaPagamento(e){
   };
   function postar(p){ return fetch(CRM_LEAD,{method:'POST',mode:'cors',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}); }
-  // Grava o lead com 1 retry saneado. O erro NAO pode mais ser engolido: se o CRM recusar,
-  // o visitante recebe o WhatsApp da equipe em vez de desaparecer.
   var salvar = postar(payload).then(function(r){
       if(r.ok) return true;
       var p2=Object.assign({},payload); p2.origem='Outro'; p2.external_id=evId+'-r2';
@@ -349,11 +322,9 @@ function irParaPagamento(e){
 
   salvar.then(function(gravou){
     if(!gravou){
-      // Nao perder o lead: mostra o contato direto da equipe antes de mandar ao checkout
       var aviso=document.getElementById('avisoLead');
       if(aviso){ aviso.style.display='block'; }
     } else {
-      // Alerta no WhatsApp do CEO em tempo real (nao bloqueia o checkout se falhar)
       try{
         fetch(CRM_ALERTA,{
           method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
@@ -363,15 +334,11 @@ function irParaPagamento(e){
       }catch(eignorado){}
     }
     if(typeof fbq==='function'){
-      // Lead = formulario preenchido (evento que a campanha otimiza)
       fbq('track','Lead',{content_name:'casa-paternal-23-01',value:ATUAL.preco,currency:'BRL'},{eventID:evId+'-lead'});
-      // InitiateCheckout = clique para o checkout (mantido para medir o passo seguinte)
       fbq('track','InitiateCheckout',{content_name:'casa-paternal-23-01',value:ATUAL.preco,currency:'BRL'},{eventID:evId});
     }
     var link = ATUAL.checkout;
     if(link){
-      // O link do checkout da Escola termina em /evento:
-      // concatenar '&name=' exige checar o separador antes.
       var sep1 = link.indexOf('?') >= 0 ? '&' : '?';
       var urlFinal = link + sep1 + 'name=' + encodeURIComponent(v('nome')) +
                     '&phoneac=' + encodeURIComponent(tel);
